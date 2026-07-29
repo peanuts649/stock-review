@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="build" content="2026-07-29-manual-review-v2">
+  <meta name="build" content="2026-07-29-manual-review-v3">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>股市操作复盘看板（云端版）</title>
@@ -2116,8 +2116,8 @@ async function exportReviewPDF(id){
 }
 /* 导出「当前报告弹窗里正在显示的报告」（含刚生成的全面点评），不依赖是否已保存云端 */
 function exportCurrentReportPDF(){
-  const txt = document.getElementById('reportText').value;
-  if(!txt || txt.startsWith('(此篇未生成')){ toast('请先「一键生成报告」'); return; }
+  const txt = getFinalReport();
+  if(!txt){ toast('请先「一键生成报告」'); return; }
   const title = (document.getElementById('reportTitle').textContent||'交易复盘报告');
   const when = new Date().toISOString().replace('T',' ').slice(0,16);
   if(openPdfWindow(title, txt, when)) toast('已打开打印窗口，选择「另存为 PDF」即可');
@@ -2217,6 +2217,9 @@ function gatherReflections(){
 async function saveReview(){
   if(!currentUser) return;
   if(!revPeriod){ toast('请先载入周期'); return; }
+  // 保存前先把点评框当前内容同步进 revReviewManual（避免只在框里粘了却没点「合并并保存」）
+  const boxVal = (document.getElementById('revReviewBox').value || '').trim();
+  if(boxVal) revReviewManual = boxVal;
   const payload = {
     user_id: currentUser.id, type: revType, period: revPeriod, period_label: revPeriodLabel,
     market: { sh:valOrNull('revSh'), sz:valOrNull('revSz'), turnover:valOrNull('revTurn'), up:valOrNull('revUp'), down:valOrNull('revDown') },
@@ -2272,6 +2275,9 @@ function generateReport(includeReview){
 }
 
 function openReportModal(){
+  // 若点评框里有未保存的新内容，优先采用，避免重新生成报告时丢失
+  const boxVal = (document.getElementById('revReviewBox').value || '').trim();
+  if(boxVal) revReviewManual = boxVal;
   const fullTxt = generateReport(true);
   document.getElementById('reportText').value = fullTxt;
   document.getElementById('revReviewBox').value = revReviewManual || '';
@@ -2281,7 +2287,7 @@ function openReportModal(){
 }
 async function copyText(txt, okMsg){ try{ await navigator.clipboard.writeText(txt); toast(okMsg); }catch(e){ prompt('复制下面的内容：', txt); } }
 function downloadReport(){
-  const txt = document.getElementById('reportText').value;
+  const txt = getFinalReport();
   const blob = new Blob([txt],{type:'text/markdown;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download = `复盘_${revPeriodLabel.replace(/[^\w一-龥-]/g,'_')}.md`;
@@ -2319,6 +2325,14 @@ async function mergeAndSaveReview(){
   toast('已合并并保存含点评最终版 ✅');
 }
 
+/* 取「最终报告文本」：基础1-5段 + 点评框最新内容（优先）/ 已保存点评。供导出/下载/复制统一使用 */
+function getFinalReport(){
+  const main = generateReport(false); // 1-5段，绝不含第六段
+  const review = (document.getElementById('revReviewBox').value || '').trim() || (revReviewManual || '').trim();
+  if(review) return main + '\n\n## 六、全面点评\n\n' + review + '\n';
+  return main;
+}
+
 /* 复盘模块事件绑定 */
 document.getElementById('revTypeSeg').addEventListener('click', e=>{
   const b = e.target.closest('button[data-type]'); if(!b) return;
@@ -2332,7 +2346,7 @@ document.getElementById('btnRevSave').addEventListener('click', ()=> saveReview(
 document.getElementById('btnRevReport').addEventListener('click', ()=> openReportModal());
 document.getElementById('btnRevExport').addEventListener('click', ()=>{ openReportModal(); downloadReport(); });
 document.getElementById('reportClose').addEventListener('click', ()=> document.getElementById('reportModal').classList.remove('on'));
-document.getElementById('btnCopyReport').addEventListener('click', ()=> copyText(document.getElementById('reportText').value,'已复制报告'));
+document.getElementById('btnCopyReport').addEventListener('click', ()=> copyText(getFinalReport(),'已复制报告'));
 document.getElementById('btnReportDownload').addEventListener('click', ()=> downloadReport());
 document.getElementById('btnExportNoReview').addEventListener('click', ()=> exportReportNoReview());
 document.getElementById('btnMergeReview').addEventListener('click', ()=> mergeAndSaveReview());
