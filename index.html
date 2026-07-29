@@ -294,8 +294,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   /* ============ 交易复盘 ============ */
   .lbl{font-size:12px;color:var(--muted);font-weight:600;align-self:center}
   .date-inp{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;color:var(--ink)}
-  .ds-settings{margin-top:12px;border:1px solid var(--line2);border-radius:10px;padding:10px 14px;background:#fafbfe}
-  .ds-settings summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--brand)}
+  .review-edit{margin-top:14px;border-top:1px dashed var(--line2);padding-top:12px}
+  .review-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .review-head .muted{font-size:12px}
+  .review-box{width:100%;min-height:140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;resize:vertical;box-sizing:border-box;color:var(--ink)}
+  .review-actions{margin-top:8px}
   .ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
   .rev-market{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
   .rev-market .field input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;box-sizing:border-box}
@@ -345,10 +348,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   .report-toolbar h3{margin:0;font-size:17px;flex:1;min-width:180px}
   .report-toolbar .spacer{flex:1}
   .report-layer .report-text{flex:1;min-height:0;border:none;border-radius:0;padding:22px 30px;font-size:14px;line-height:1.85;background:#fff;resize:none}
-  .report-layer .review-edit{display:flex;flex-direction:column;gap:8px;padding:12px 30px 18px;border-top:2px dashed var(--line);background:#fafbfd}
-  .review-edit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .review-edit-head label{font-weight:600;font-size:13px;color:var(--ink)}
-  .report-layer .review-box{height:132px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:13px;line-height:1.6;border:1px solid var(--line);border-radius:8px;padding:10px;box-sizing:border-box;resize:vertical;background:#fff;color:var(--ink)}
 
   /* 修改密码：内联账户卡片（取代侧边栏弹窗） */
   .pw-card{display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:18px}
@@ -669,7 +668,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   <section class="view" id="view-review">
     <div class="card">
       <h2>交易复盘（每日 / 每周）</h2>
-      <p class="sub">操作数据自动从「原始数据」按所选日期/周拉取，大盘自动从「大盘」表带入（可手改）。你只需填写个股反思与计划，一键生成报告。</p>
+      <p class="sub">操作数据自动从「原始数据」按所选日期/周拉取，大盘自动从「大盘」表带入（可手改）。你只需填写个股反思与计划，一键生成报告。如需他人点评，可先「导出不含点评版」发给对方，待其点评后粘贴回弹窗底部的「全面点评」框，再「合并并保存（含点评最终版）」。</p>
       <div class="toolbar">
         <div class="seg" id="revTypeSeg">
           <button data-type="daily" class="active">每日复盘</button>
@@ -681,6 +680,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         <div class="spacer"></div>
         <button class="btn primary" id="btnRevLoad">载入 / 新建</button>
       </div>
+    </div>
+
+    <div class="card" id="revHistCard">
+      <div class="toolbar">
+        <h2 style="margin:0">📚 历史报告</h2>
+        <div class="seg xs" id="revHistTypeSeg">
+          <button data-type="all" class="active">全部</button>
+          <button data-type="daily">每日</button>
+          <button data-type="weekly">每周</button>
         </div>
         <input type="text" id="revHistSearch" class="hist-search" placeholder="搜索周期 / 类型…">
         <div class="spacer"></div>
@@ -730,12 +738,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   </section>
 </div>
 
-<!-- 报告弹窗 -->
+<!-- 报告 / 全面点评 弹窗 -->
 <div class="report-layer" id="reportModal">
   <div class="report-toolbar">
     <h3 id="reportTitle">复盘报告</h3>
     <button class="btn" id="btnCopyReport">复制报告</button>
-    <button class="btn ghost" id="btnExportNoReview">导出不含点评版</button>
+    <button class="btn" id="btnExportNoReview">导出不含点评版</button>
     <div class="spacer"></div>
     <button class="btn" id="btnReportPDF">导出 PDF</button>
     <button class="btn ghost" id="btnReportDownload">下载 .md</button>
@@ -743,15 +751,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   </div>
   <textarea id="reportText" class="report-text" readonly></textarea>
   <div class="review-edit">
-    <div class="review-edit-head">
-      <label>全面点评（手动粘贴 · 可选）</label>
-      <button class="btn" id="btnMergeReview">合并并保存（含点评最终版）</button>
+    <div class="review-head">
+      <strong>六、全面点评（手动粘贴）</strong>
+      <span class="muted">把他人给你的点评粘贴到下面，再点「合并并保存（含点评最终版）」</span>
     </div>
-    <textarea id="revReviewBox" class="review-box" placeholder="把他人或你自己的点评粘贴到这里，再点「合并并保存」生成含点评的最终版并存入云端。"></textarea>
+    <textarea id="revReviewBox" class="review-box" placeholder="在此粘贴全面点评内容……"></textarea>
+    <div class="review-actions">
+      <button class="btn primary" id="btnMergeReview">合并并保存（含点评最终版）</button>
+    </div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
+
+<script>
 /* ============ Supabase 客户端 ============ */
 const SUPABASE_URL  = 'https://ibbnaxhdvpcoywyawolc.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_WMhPUP3JcokOK4CgOq28yA_ms_Z0XHY';
@@ -1903,7 +1916,6 @@ let revType = 'daily';
 let revPeriod = null, revPeriodLabel = '';
 let revCurrent = null;   // 已保存的复盘记录 {id, market, reflections, plan, report}
 let revAuto = null;      // 计算出的自动数据
-let revReviewManual = ''; // 手动粘贴的“全面点评”内容（不外连 API）
 
 function mondayOf(dateStr){
   const d = new Date(dateStr+'T00:00:00');
@@ -1995,9 +2007,11 @@ function viewSavedReport(id){
   sb.from('reviews').select('*').eq('id',id).maybeSingle().then(({data,error})=>{
     if(error||!data){ toast('读取失败'); return; }
     const rpt = data.report || '';
-    document.getElementById('reportText').value = rpt || '(此篇未生成报告文本，请重新「一键生成报告」)';
-    document.getElementById('revReviewBox').value = rpt.indexOf('## 六、全面点评')>=0 ? splitReportReview(rpt).review : '';
-    revReviewManual = document.getElementById('revReviewBox').value;
+    // 拆出基础报告与「全面点评」，恢复到文本框与点评框
+    const { main, review } = splitReportReview(rpt);
+    revReviewManual = review;
+    document.getElementById('revReviewBox').value = review || '';
+    document.getElementById('reportText').value = main || '(此篇未生成报告文本，请重新「一键生成报告」)';
     document.getElementById('reportTitle').textContent = '复盘报告 · '+(data.period_label||data.period);
     document.getElementById('reportModal').classList.add('on');
   });
@@ -2008,6 +2022,15 @@ async function editSavedReport(type, period){
   document.getElementById('revDate').value = period; // 每日=该日；每周=周一，loadReview 内部 mondayOf 仍可还原
   await loadReview();
   document.getElementById('view-review').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function deleteReview(id){
+  if(!confirm('确定删除这篇复盘报告？此操作不可恢复。')) return;
+  const {error} = await sb.from('reviews').delete().eq('id',id);
+  if(error){ toast('删除失败：'+error.message); return; }
+  toast('已删除 ✅');
+  await loadReviewHistory();
+}
+
 /* 轻量 Markdown → HTML（用于 PDF 打印，支持 #/##/###、列表、**粗体**、表格） */
 function mdToHtml(md){
   if(!md) return '';
@@ -2090,6 +2113,7 @@ async function exportReviewPDF(id){
     if(openPdfWindow(title, data.report, when)) toast('已打开打印窗口，选择「另存为 PDF」即可');
   }catch(e){ console.error(e); toast('导出失败：'+(e.message||e)); }
 }
+/* 导出「当前报告弹窗里正在显示的报告」（含刚生成的全面点评），不依赖是否已保存云端 */
 function exportCurrentReportPDF(){
   const txt = document.getElementById('reportText').value;
   if(!txt || txt.startsWith('(此篇未生成')){ toast('请先「一键生成报告」'); return; }
@@ -2110,7 +2134,15 @@ async function loadReview(){
   renderRevCompare();
   try{
     const {data} = await sb.from('reviews').select('*').eq('user_id',currentUser.id).eq('type',revType).eq('period',revPeriod).maybeSingle();
-  }catch(e){ revCurrent = null; }
+    revCurrent = data || null;
+    // 从已保存的报告中检测是否含全面点评
+    if(data && data.report){
+      const { review } = splitReportReview(data.report);
+      revReviewManual = review;
+    } else {
+      revReviewManual = '';
+    }
+  }catch(e){ revCurrent = null; revReviewManual = ''; }
   const m = (revCurrent && revCurrent.market) ? revCurrent.market : revAuto.market;
   document.getElementById('revSh').value   = m.sh!=null? m.sh : '';
   document.getElementById('revSz').value   = m.sz!=null? m.sz : '';
@@ -2131,6 +2163,13 @@ function renderRevOps(){
     return `<tr>
       <td>${r.date}</td><td>${r.stock}</td>
       <td class="${r.flag==='买入'?'flag-buy':'flag-sell'}">${r.flag}</td>
+      <td class="num">${fmt(r.qty)}</td>
+      <td class="num">${fmt(r.price)}</td>
+      <td class="num">${fmt(r.amount)}</td>
+      <td class="num ${plCls}">${r.hasPL?fmtSigned(r.dailyPL):'—'}</td>
+    </tr>`;
+  }).join('');
+}
 
 function renderRevCompare(){
   const sh = parseFloat(document.getElementById('revSh').value);
@@ -2193,6 +2232,7 @@ async function saveReview(){
   toast('已保存复盘 ✅');
 }
 
+let revReviewManual = ''; // 全面点评（手动粘贴）文本，空表示未填
 function generateReport(includeReview){
   if(!revAuto) return '';
   const grp = (revType==='daily')?'每日':'每周';
@@ -2221,6 +2261,7 @@ function generateReport(includeReview){
   const stocks=[...new Set(revAuto.ops.map(r=>r.stock))];
   if(stocks.length){
     stocks.forEach(s=>{ const f=reflections[s]||{}; t += `### ${s}\n- 操作逻辑：${f.logic||'（未填）'}\n- 得失：${f.gain||'（未填）'}\n- 改进：${f.improve||'（未填）'}\n\n`; });
+  } else t += `（无）\n\n`;
   const plan = document.getElementById('revPlan').value;
   t += `## 五、${revType==='daily'?'明日':'下周'}计划\n${plan||'（未填）'}\n`;
   if(includeReview && revReviewManual && revReviewManual.trim()){
@@ -2230,16 +2271,10 @@ function generateReport(includeReview){
 }
 
 function openReportModal(){
-  let txt = generateReport(false);
-  revReviewManual = '';
-  // 若已保存过含点评的版本，则恢复完整内容到文本框与点评框
-  if(revCurrent && revCurrent.report && revCurrent.report.indexOf('## 六、全面点评')>=0){
-    txt = revCurrent.report;
-    revReviewManual = splitReportReview(revCurrent.report).review;
-  }
-  document.getElementById('reportText').value = txt;
-  document.getElementById('revReviewBox').value = revReviewManual;
-  if(revCurrent) revCurrent.report = txt;
+  const fullTxt = generateReport(true);
+  document.getElementById('reportText').value = fullTxt;
+  document.getElementById('revReviewBox').value = revReviewManual || '';
+  if(revCurrent) revCurrent.report = fullTxt;
   document.getElementById('reportTitle').textContent = (revType==='daily'?'每日':'每周')+'复盘报告';
   document.getElementById('reportModal').classList.add('on');
 }
@@ -2251,36 +2286,36 @@ function downloadReport(){
   a.download = `复盘_${revPeriodLabel.replace(/[^\w一-龥-]/g,'_')}.md`;
   a.click(); URL.revokeObjectURL(a.href);
 }
-
-/* 把已含“## 六、全面点评”的报告拆成 {main, review} */
-function splitReportReview(text){
-  const i = text.indexOf('\n## 六、全面点评');
-  if(i<0) return {main:text, review:''};
-  return { main: text.slice(0,i), review: text.slice(i).replace(/^\n*## 六、全面点评\s*\n?/,'').trim() };
+/* 将保存的报告拆出「基础报告」与「全面点评」 */
+function splitReportReview(rpt){
+  const idx = rpt.indexOf('## 六、全面点评');
+  if(idx < 0) return { main: rpt, review: '' };
+  const main = rpt.substring(0, idx).replace(/\s+$/,'');
+  let review = rpt.substring(idx + '## 六、全面点评'.length);
+  review = review.replace(/^[\s#]*/, '').trim(); // 去掉标题后的 # 与空白
+  return { main, review };
 }
-
-/* 导出不含点评版（用于先发给他人点评） */
+/* 导出「不含全面点评」版本，供发给他人做点评 */
 function exportReportNoReview(){
-  const t = generateReport(false);
-  if(!t || !t.trim()){ toast('请先「一键生成报告」'); return; }
-  const blob = new Blob([t],{type:'text/markdown;charset=utf-8'});
+  const base = generateReport(false);
+  if(!base){ toast('请先「一键生成报告」'); return; }
+  const blob = new Blob([base],{type:'text/markdown;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download = `复盘_不含点评_${revPeriodLabel.replace(/[^\w一-龥-]/g,'_')}.md`;
+  a.download = `复盘_${revPeriodLabel.replace(/[^\w一-龥-]/g,'_')}_不含点评.md`;
   a.click(); URL.revokeObjectURL(a.href);
-  toast('已导出不含点评版 .md（可发他人点评）');
+  toast('已导出不含点评版 ✅');
 }
-
-/* 粘贴点评后：合并到报告并保存含点评最终版到云端 */
+/* 合并粘贴的点评，并保存含点评最终版到云端 */
 async function mergeAndSaveReview(){
-  const v = document.getElementById('revReviewBox').value.trim();
-  if(!v){ toast('请先在「全面点评」框粘贴点评内容'); return; }
-  revReviewManual = v;
-  const full = generateReport(true);
-  document.getElementById('reportText').value = full;
-  if(revCurrent) revCurrent.report = full;
+  if(!currentUser){ toast('请先登录'); return; }
+  if(!revPeriod){ toast('请先载入周期'); return; }
+  revReviewManual = (document.getElementById('revReviewBox').value || '').trim();
+  if(!revReviewManual){ toast('点评框为空，请先粘贴点评'); return; }
+  const fullTxt = generateReport(true);
+  document.getElementById('reportText').value = fullTxt;
+  if(revCurrent) revCurrent.report = fullTxt;
   await saveReview();
-  document.getElementById('reportText').scrollTop = document.getElementById('reportText').scrollHeight;
-  toast('已合并点评并保存到云端 ✅');
+  toast('已合并并保存含点评最终版 ✅');
 }
 
 /* 复盘模块事件绑定 */
@@ -2297,13 +2332,14 @@ document.getElementById('btnRevReport').addEventListener('click', ()=> openRepor
 document.getElementById('btnRevExport').addEventListener('click', ()=>{ openReportModal(); downloadReport(); });
 document.getElementById('reportClose').addEventListener('click', ()=> document.getElementById('reportModal').classList.remove('on'));
 document.getElementById('btnCopyReport').addEventListener('click', ()=> copyText(document.getElementById('reportText').value,'已复制报告'));
-document.getElementById('btnReportPDF').addEventListener('click', ()=> exportCurrentReportPDF());
 document.getElementById('btnReportDownload').addEventListener('click', ()=> downloadReport());
 document.getElementById('btnExportNoReview').addEventListener('click', ()=> exportReportNoReview());
 document.getElementById('btnMergeReview').addEventListener('click', ()=> mergeAndSaveReview());
+document.getElementById('btnReportPDF').addEventListener('click', ()=> exportCurrentReportPDF());
 ['revSh','revSz','revTurn','revUp','revDown'].forEach(id=> document.getElementById(id).addEventListener('input', ()=> renderRevCompare()));
 
 /* 历史报告列表：事件委托（查看 / 编辑 / 删除）+ 刷新 */
+document.getElementById('revHistBody').addEventListener('click', e=>{
   const b = e.target.closest('button[data-act]'); if(!b) return;
   const act=b.dataset.act, id=b.dataset.id;
   if(act==='view') viewSavedReport(id);
@@ -2314,3 +2350,26 @@ document.getElementById('btnMergeReview').addEventListener('click', ()=> mergeAn
 document.getElementById('revHistSearch').addEventListener('input', ()=> applyHistFilter());
 document.getElementById('revHistTypeSeg').addEventListener('click', e=>{
   const b = e.target.closest('button[data-type]'); if(!b) return;
+  document.querySelectorAll('#revHistTypeSeg button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); revHistType = b.dataset.type;
+  applyHistFilter();
+});
+document.getElementById('btnRevHistRefresh').addEventListener('click', ()=> loadReviewHistory());
+
+/* ============ 初始化 ============ */
+sb.auth.onAuthStateChange(async (event,session)=>{
+  if(session&&session.user){
+    await loadData();
+    showApp();
+  } else {
+    showAuth();
+  }
+});
+(async()=>{
+  const {data}=await sb.auth.getSession();
+  if(data.session){ await loadData(); showApp(); }
+  else { showAuth(); }
+})();
+</script>
+</body>
+</html>
