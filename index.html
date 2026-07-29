@@ -665,7 +665,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   <section class="view" id="view-review">
     <div class="card">
       <h2>交易复盘（每日 / 每周）</h2>
-      <p class="sub">操作数据自动从「原始数据」按所选日期/周拉取，大盘自动从「大盘」表带入（可手改）。你只需填写个股反思与计划，一键生成报告并送 DeepSeek 复盘。</p>
+      <p class="sub">操作数据自动从「原始数据」按所选日期/周拉取，大盘自动从「大盘」表带入（可手改）。你只需填写个股反思与计划，一键生成报告。</p>
       <div class="toolbar">
         <div class="seg" id="revTypeSeg">
           <button data-type="daily" class="active">每日复盘</button>
@@ -677,24 +677,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         <div class="spacer"></div>
         <button class="btn primary" id="btnRevLoad">载入 / 新建</button>
       </div>
-      <details class="ds-settings">
-        <summary>⚙ DeepSeek 设置（API Key 仅存本机浏览器，不会上传任何服务器）</summary>
-        <div class="ds-grid">
-          <div class="field"><label>API Key</label><input type="password" id="dsKey" placeholder="sk-..." autocomplete="off"></div>
-          <div class="field"><label>模型</label><input type="text" id="dsModel" value="deepseek-chat"></div>
-          <div class="field"><label>Base URL</label><input type="text" id="dsBase" value="https://api.deepseek.com"></div>
-        </div>
-        <p class="muted" style="margin:6px 0 0">在 <a href="https://platform.deepseek.com" target="_blank" rel="noopener">platform.deepseek.com</a> 申请 Key。点「用 DeepSeek 复盘」后会在本页内联返回点评。</p>
-      </details>
-    </div>
-
-    <div class="card" id="revHistCard">
-      <div class="toolbar">
-        <h2 style="margin:0">📚 历史报告</h2>
-        <div class="seg xs" id="revHistTypeSeg">
-          <button data-type="all" class="active">全部</button>
-          <button data-type="daily">每日</button>
-          <button data-type="weekly">每周</button>
         </div>
         <input type="text" id="revHistSearch" class="hist-search" placeholder="搜索周期 / 类型…">
         <div class="spacer"></div>
@@ -744,13 +726,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   </section>
 </div>
 
-<!-- 报告 / DeepSeek 弹窗 -->
+<!-- 报告弹窗 -->
 <div class="report-layer" id="reportModal">
   <div class="report-toolbar">
     <h3 id="reportTitle">复盘报告</h3>
     <button class="btn" id="btnCopyReport">复制报告</button>
-    <button class="btn primary" id="btnDsReview">用 DeepSeek 复盘</button>
-    <span class="muted" id="dsStatus"></span>
     <div class="spacer"></div>
     <button class="btn" id="btnReportPDF">导出 PDF</button>
     <button class="btn ghost" id="btnReportDownload">下载 .md</button>
@@ -760,8 +740,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 </div>
 
 <div class="toast" id="toast"></div>
-
-<script>
 /* ============ Supabase 客户端 ============ */
 const SUPABASE_URL  = 'https://ibbnaxhdvpcoywyawolc.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_WMhPUP3JcokOK4CgOq28yA_ms_Z0XHY';
@@ -2004,15 +1982,6 @@ function viewSavedReport(id){
   sb.from('reviews').select('*').eq('id',id).maybeSingle().then(({data,error})=>{
     if(error||!data){ toast('读取失败'); return; }
     const rpt = data.report || '';
-    // 检测是否含"全面点评"章节，如有则提取并恢复 revReportDs
-    const dsIdx = rpt.indexOf('## 六、全面点评');
-    if(dsIdx > 0){
-      revReportDs = rpt.substring(dsIdx + '## 六、全面点评\n\n'.length).trim();
-      document.getElementById('dsStatus').textContent = '📋 已加载含全面点评的报告';
-    } else {
-      revReportDs = null;
-      document.getElementById('dsStatus').textContent = '';
-    }
     document.getElementById('reportText').value = rpt || '(此篇未生成报告文本，请重新「一键生成报告」)';
     document.getElementById('reportTitle').textContent = '复盘报告 · '+(data.period_label||data.period);
     document.getElementById('reportModal').classList.add('on');
@@ -2024,15 +1993,6 @@ async function editSavedReport(type, period){
   document.getElementById('revDate').value = period; // 每日=该日；每周=周一，loadReview 内部 mondayOf 仍可还原
   await loadReview();
   document.getElementById('view-review').scrollIntoView({behavior:'smooth',block:'start'});
-}
-async function deleteReview(id){
-  if(!confirm('确定删除这篇复盘报告？此操作不可恢复。')) return;
-  const {error} = await sb.from('reviews').delete().eq('id',id);
-  if(error){ toast('删除失败：'+error.message); return; }
-  toast('已删除 ✅');
-  await loadReviewHistory();
-}
-
 /* 轻量 Markdown → HTML（用于 PDF 打印，支持 #/##/###、列表、**粗体**、表格） */
 function mdToHtml(md){
   if(!md) return '';
@@ -2115,7 +2075,6 @@ async function exportReviewPDF(id){
     if(openPdfWindow(title, data.report, when)) toast('已打开打印窗口，选择「另存为 PDF」即可');
   }catch(e){ console.error(e); toast('导出失败：'+(e.message||e)); }
 }
-/* 导出「当前报告弹窗里正在显示的报告」（含刚生成的全面点评），不依赖是否已保存云端 */
 function exportCurrentReportPDF(){
   const txt = document.getElementById('reportText').value;
   if(!txt || txt.startsWith('(此篇未生成')){ toast('请先「一键生成报告」'); return; }
@@ -2136,15 +2095,7 @@ async function loadReview(){
   renderRevCompare();
   try{
     const {data} = await sb.from('reviews').select('*').eq('user_id',currentUser.id).eq('type',revType).eq('period',revPeriod).maybeSingle();
-    revCurrent = data || null;
-    // 从已保存的报告中检测是否含全面点评
-    if(data && data.report){
-      const dsIdx = data.report.indexOf('## 六、全面点评');
-      revReportDs = (dsIdx > 0) ? data.report.substring(dsIdx + '## 六、全面点评\n\n'.length).trim() : null;
-    } else {
-      revReportDs = null;
-    }
-  }catch(e){ revCurrent = null; revReportDs = null; }
+  }catch(e){ revCurrent = null; }
   const m = (revCurrent && revCurrent.market) ? revCurrent.market : revAuto.market;
   document.getElementById('revSh').value   = m.sh!=null? m.sh : '';
   document.getElementById('revSz').value   = m.sz!=null? m.sz : '';
@@ -2165,13 +2116,6 @@ function renderRevOps(){
     return `<tr>
       <td>${r.date}</td><td>${r.stock}</td>
       <td class="${r.flag==='买入'?'flag-buy':'flag-sell'}">${r.flag}</td>
-      <td class="num">${fmt(r.qty)}</td>
-      <td class="num">${fmt(r.price)}</td>
-      <td class="num">${fmt(r.amount)}</td>
-      <td class="num ${plCls}">${r.hasPL?fmtSigned(r.dailyPL):'—'}</td>
-    </tr>`;
-  }).join('');
-}
 
 function renderRevCompare(){
   const sh = parseFloat(document.getElementById('revSh').value);
@@ -2223,7 +2167,7 @@ async function saveReview(){
     market: { sh:valOrNull('revSh'), sz:valOrNull('revSz'), turnover:valOrNull('revTurn'), up:valOrNull('revUp'), down:valOrNull('revDown') },
     reflections: gatherReflections(),
     plan: document.getElementById('revPlan').value,
-    report: (revReportDs ? generateReport()+'\n\n## 六、全面点评\n\n'+revReportDs : generateReport()),
+    report: generateReport(),
     updated_at: new Date().toISOString()
   };
   if(revCurrent && revCurrent.id) payload.id = revCurrent.id;
@@ -2234,7 +2178,6 @@ async function saveReview(){
   toast('已保存复盘 ✅');
 }
 
-let revReportDs = null; // 全面点评（DS 结果）文本，null 表示未生成
 function generateReport(){
   if(!revAuto) return '';
   const grp = (revType==='daily')?'每日':'每周';
@@ -2263,7 +2206,6 @@ function generateReport(){
   const stocks=[...new Set(revAuto.ops.map(r=>r.stock))];
   if(stocks.length){
     stocks.forEach(s=>{ const f=reflections[s]||{}; t += `### ${s}\n- 操作逻辑：${f.logic||'（未填）'}\n- 得失：${f.gain||'（未填）'}\n- 改进：${f.improve||'（未填）'}\n\n`; });
-  } else t += `（无）\n\n`;
   const plan = document.getElementById('revPlan').value;
   t += `## 五、${revType==='daily'?'明日':'下周'}计划\n${plan||'（未填）'}\n`;
   return t;
@@ -2271,12 +2213,10 @@ function generateReport(){
 
 function openReportModal(){
   const txt = generateReport();
-  // 如果已有DS点评，拼接到报告末尾
-  const fullTxt = revReportDs ? txt + '\n\n## 六、全面点评\n\n' + revReportDs : txt;
+  const fullTxt = txt;
   document.getElementById('reportText').value = fullTxt;
   if(revCurrent) revCurrent.report = fullTxt;
   document.getElementById('reportTitle').textContent = (revType==='daily'?'每日':'每周')+'复盘报告';
-  document.getElementById('dsStatus').textContent = revReportDs ? '📋 已包含全面点评' : '';
   document.getElementById('reportModal').classList.add('on');
 }
 async function copyText(txt, okMsg){ try{ await navigator.clipboard.writeText(txt); toast(okMsg); }catch(e){ prompt('复制下面的内容：', txt); } }
@@ -2286,90 +2226,6 @@ function downloadReport(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download = `复盘_${revPeriodLabel.replace(/[^\w一-龥-]/g,'_')}.md`;
   a.click(); URL.revokeObjectURL(a.href);
-}
-/* 单独打开新网页展示「全面点评」结果 */
-function showDsWindow(content){
-  const w = window.open('', '_blank');
-  if(!w){ toast('浏览器拦截了弹窗，请允许本站点弹窗后重试'); return; }
-  const email = (currentUser && currentUser.email) ? currentUser.email : '未登录用户';
-  const local = email.split('@')[0] || 'U';
-  const m = local.match(/[a-zA-Z一-龥]/);
-  const init = (m ? m[0] : (local[0]||'U')).toUpperCase();
-  let hsh=0; for(const ch of email) hsh=(hsh*31+ch.charCodeAt(0))>>>0;
-  const avatarBg = 'hsl('+(hsh%360)+',55%,52%)';
-  const when = new Date().toISOString().replace('T',' ').slice(0,16);
-  w.document.write('<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>全面点评</title><style>'
-    +'body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#1a2233;max-width:820px;margin:32px auto;padding:0 24px;line-height:1.7}'
-    +'h2{font-size:18px;color:#3454d1;margin-top:26px;border-left:4px solid #3454d1;padding-left:8px}'
-    +'h3{font-size:15px;margin:16px 0 6px}'
-    +'ul{padding-left:22px}li{margin:3px 0}'
-    +'table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}'
-    +'th,td{border:1px solid #d4dae8;padding:6px 9px;text-align:left}th{background:#eef2ff}'
-    +'code{background:#f1f3f8;padding:1px 5px;border-radius:4px}'
-    +'.pdf-head{display:flex;align-items:center;gap:14px;margin-bottom:2px}'
-    +'.pdf-avatar{width:46px;height:46px;border-radius:50%;color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto}'
-    +'.pdf-titlewrap .pdf-title{font-size:23px;font-weight:700;border-bottom:3px solid #3454d1;padding-bottom:6px}'
-    +'.pdf-titlewrap .pdf-email{font-size:12px;color:#8893a8;margin-top:5px}'
-    +'.meta{color:#8893a8;font-size:12px;margin:10px 0 18px}'
-    +'.pdf-sign{margin-top:42px;padding-top:12px;border-top:1px solid #e2e7f0;color:#8893a8;font-size:12px;text-align:right}'
-    +'.print-bar{position:fixed;top:12px;right:16px}'
-    +'.print-bar button{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid #3454d1;background:#3454d1;color:#fff;cursor:pointer}'
-    +'@media print{.print-bar{display:none}body{margin:0}}'
-    +'</style></head><body>'
-    +'<div class="print-bar"><button onclick="window.print()">打印 / 存为 PDF</button></div>'
-    +'<div class="pdf-head"><div class="pdf-avatar" style="background:'+avatarBg+'">'+init+'</div>'
-    +'<div class="pdf-titlewrap"><div class="pdf-title">全面点评</div><div class="pdf-email">'+esc(email)+'</div></div></div>'
-    +'<div class="meta">生成于 '+when+'</div>'
-    + mdToHtml(content||'(无内容)')
-    +'<div class="pdf-sign">复盘人：'+esc(email)+' · 生成于 '+when+'</div>'
-    +'<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script>'
-    +'</body></html>');
-  w.document.close();
-}
-async function dsReview(){
-  const key = localStorage.getItem('dsKey') || document.getElementById('dsKey').value;
-  const base = (localStorage.getItem('dsBase') || document.getElementById('dsBase').value || 'https://api.deepseek.com').replace(/\/$/,'');
-  const model = localStorage.getItem('dsModel') || document.getElementById('dsModel').value || 'deepseek-chat';
-  if(!key){ toast('请先在「DeepSeek 设置」中填入 API Key'); document.querySelector('.ds-settings').open=true; return; }
-  const report = generateReport(); // 用最新基础报告（不含旧点评），避免反馈循环
-  const prompt = '你是资深交易导师。基于以下复盘数据，用300字以内完成点评：\n'
-    +'要求：\n'
-    +'1) 只指出1-2个最关键问题（认知偏差/纪律/风控），不罗列不重要的\n'
-    +'2) 给出2条可执行改进建议，每条一行不说废话\n'
-    +'3) 不要复述报告中的数据和表格，只输出你的判断和建议\n'
-    +'4) 格式：先用一句话总结整体评价，再分点列出问题和建议\n\n'
-    +report;
-  const st = document.getElementById('dsStatus'); st.textContent='DeepSeek 思考中…';
-  const btn = document.getElementById('btnDsReview'); btn.disabled=true;
-  try{
-    const res = await fetch(base+'/chat/completions', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-      body: JSON.stringify({model, messages:[{role:'user',content:prompt}], temperature:0.7, stream:false, max_tokens:800})
-    });
-    if(!res.ok){ const er=await res.text(); throw new Error('API '+res.status+'：'+er.slice(0,200)); }
-    const j = await res.json();
-    const content = (j.choices && j.choices[0] && j.choices[0].message) ? j.choices[0].message.content : '(无返回)';
-    revReportDs = content;
-    const rt = document.getElementById('reportText');
-    rt.value = report + '\n\n## 六、全面点评\n\n' + content;
-    st.textContent='✅ 全面点评已生成并自动保存。';
-    rt.scrollTop = rt.scrollHeight;
-    showDsWindow(content);
-    // 自动保存到云端，确保历史查看/PDF/编辑都能看到DS点评
-    try { await saveReview(); st.textContent += ' 已自动保存 ✅'; } catch(_) { /* 保存失败不阻断 */ }
-  }catch(e){
-    console.error(e);
-    try{ await navigator.clipboard.writeText(prompt); }catch(_){}
-    st.textContent='内联失败（网络/CORS），已复制报告，请在 DeepSeek 网页粘贴';
-    window.open('https://chat.deepseek.com/','_blank');
-  }finally{ btn.disabled=false; }
-}
-function loadDsSettings(){
-  ['dsKey','dsModel','dsBase'].forEach(id=>{
-    const v = localStorage.getItem(id); if(v!=null) document.getElementById(id).value = v;
-    document.getElementById(id).addEventListener('input', ()=> localStorage.setItem(id, document.getElementById(id).value));
-  });
 }
 
 /* 复盘模块事件绑定 */
@@ -2386,13 +2242,10 @@ document.getElementById('btnRevReport').addEventListener('click', ()=> openRepor
 document.getElementById('btnRevExport').addEventListener('click', ()=>{ openReportModal(); downloadReport(); });
 document.getElementById('reportClose').addEventListener('click', ()=> document.getElementById('reportModal').classList.remove('on'));
 document.getElementById('btnCopyReport').addEventListener('click', ()=> copyText(document.getElementById('reportText').value,'已复制报告'));
-document.getElementById('btnReportDownload').addEventListener('click', ()=> downloadReport());
-document.getElementById('btnDsReview').addEventListener('click', ()=> dsReview());
 document.getElementById('btnReportPDF').addEventListener('click', ()=> exportCurrentReportPDF());
 ['revSh','revSz','revTurn','revUp','revDown'].forEach(id=> document.getElementById(id).addEventListener('input', ()=> renderRevCompare()));
 
 /* 历史报告列表：事件委托（查看 / 编辑 / 删除）+ 刷新 */
-document.getElementById('revHistBody').addEventListener('click', e=>{
   const b = e.target.closest('button[data-act]'); if(!b) return;
   const act=b.dataset.act, id=b.dataset.id;
   if(act==='view') viewSavedReport(id);
@@ -2403,27 +2256,3 @@ document.getElementById('revHistBody').addEventListener('click', e=>{
 document.getElementById('revHistSearch').addEventListener('input', ()=> applyHistFilter());
 document.getElementById('revHistTypeSeg').addEventListener('click', e=>{
   const b = e.target.closest('button[data-type]'); if(!b) return;
-  document.querySelectorAll('#revHistTypeSeg button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); revHistType = b.dataset.type;
-  applyHistFilter();
-});
-document.getElementById('btnRevHistRefresh').addEventListener('click', ()=> loadReviewHistory());
-
-/* ============ 初始化 ============ */
-sb.auth.onAuthStateChange(async (event,session)=>{
-  if(session&&session.user){
-    await loadData();
-    showApp();
-  } else {
-    showAuth();
-  }
-});
-(async()=>{
-  const {data}=await sb.auth.getSession();
-  if(data.session){ await loadData(); showApp(); }
-  else { showAuth(); }
-  loadDsSettings();
-})();
-</script>
-</body>
-</html>
