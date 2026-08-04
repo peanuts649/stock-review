@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="build" content="2026-07-29-manual-review-v3">
+  <meta name="build" content="2026-08-04-hist-scroll-v4">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>股市操作复盘看板（云端版）</title>
@@ -376,6 +376,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   .type-badge.weekly{background:#f3e8ff;color:#7b34c4}
   .rev-hist-empty{color:var(--muted);font-size:13px;padding:10px 2px}
   #revHistBody td{font-size:13px}
+  /* 历史报告列表：限制高度，约展示 5 篇，超出滚轮滚动（表头已 sticky 吸顶） */
+  #revHistCard .table-scroll{ max-height: 300px; }
   .rev-na{color:var(--muted)}
   .hist-search{height:32px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-family:inherit;font-size:13px;background:#fff;color:inherit;min-width:180px}
   .hist-search:focus{outline:none;border-color:var(--brand)}
