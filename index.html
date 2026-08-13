@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="build" content="2026-08-13-remove-six-review-v6">
+  <meta name="build" content="2026-08-13-remove-six-review-v7">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>股市操作复盘看板（云端版）</title>
@@ -666,7 +666,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   <section class="view" id="view-review">
     <div class="card">
       <h2>交易复盘（每日 / 每周）</h2>
-      <p class="sub">操作数据自动从「原始数据」按所选日期/周拉取，大盘自动从「大盘」表带入（可手改）。你只需填写个股反思与计划，一键生成报告。如需他人点评，可先「导出不含点评版」发给对方，待其点评后粘贴回弹窗底部的「全面点评」框，再「合并并保存（含点评最终版）」。</p>
+      <p class="sub">操作数据自动从「原始数据」按所选日期/周拉取，大盘自动从「大盘」表带入（可手改）。你只需填写个股反思与计划，一键生成报告。</p>
       <div class="toolbar">
         <div class="seg" id="revTypeSeg">
           <button data-type="daily" class="active">每日复盘</button>
@@ -736,7 +736,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   </section>
 </div>
 
-<!-- 报告 / 全面点评 弹窗 -->
+<!-- 报告弹窗 -->
 <div class="report-layer" id="reportModal">
   <div class="report-toolbar">
     <h3 id="reportTitle">复盘报告</h3>
@@ -2251,17 +2251,12 @@ function openReportModal(){
 }
 async function copyText(txt, okMsg){ try{ await navigator.clipboard.writeText(txt); toast(okMsg); }catch(e){ prompt('复制下面的内容：', txt); } }
 function downloadReport(){
-  const txt = getFinalReport();
+  const txt = generateReport();
   const blob = new Blob([txt],{type:'text/markdown;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download = `复盘_${revPeriodLabel.replace(/[^\w一-龥-]/g,'_')}.md`;
   a.click(); URL.revokeObjectURL(a.href);
 }
-/* 取「最终报告文本」：供导出/下载/复制统一使用 */
-function getFinalReport(){
-  return generateReport();
-}
-
 /* 复盘模块事件绑定 */
 document.getElementById('revTypeSeg').addEventListener('click', e=>{
   const b = e.target.closest('button[data-type]'); if(!b) return;
@@ -2275,7 +2270,7 @@ document.getElementById('btnRevSave').addEventListener('click', ()=> saveReview(
 document.getElementById('btnRevReport').addEventListener('click', ()=> openReportModal());
 document.getElementById('btnRevExport').addEventListener('click', ()=>{ openReportModal(); downloadReport(); });
 document.getElementById('reportClose').addEventListener('click', ()=> document.getElementById('reportModal').classList.remove('on'));
-document.getElementById('btnCopyReport').addEventListener('click', ()=> copyText(getFinalReport(),'已复制报告'));
+document.getElementById('btnCopyReport').addEventListener('click', ()=> copyText(generateReport(),'已复制报告'));
 document.getElementById('btnReportDownload').addEventListener('click', ()=> downloadReport());
 document.getElementById('btnReportPDF').addEventListener('click', ()=> exportCurrentReportPDF());
 ['revSh','revSz','revTurn','revUp','revDown'].forEach(id=> document.getElementById(id).addEventListener('input', ()=> renderRevCompare()));
