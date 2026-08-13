@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="build" content="2026-08-04-hist-scroll-v4">
+  <meta name="build" content="2026-08-13-report-no-review+big-plan-v5">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>股市操作复盘看板（云端版）</title>
@@ -315,7 +315,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   .rev-stock label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin:8px 0 4px}
   .rev-stock textarea,.rev-plan{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit;color:var(--ink);resize:vertical;box-sizing:border-box;line-height:1.6}
   .rev-stock textarea{min-height:54px}
-  .rev-plan{min-height:90px}
+  .rev-plan{min-height:190px;font-size:14px;padding:11px 13px;line-height:1.7}
   .rev-stock textarea:focus,.rev-plan:focus,.rev-market .field input:focus{outline:none;border-color:var(--brand);background:var(--brand-soft)}
   /* 报告弹窗 */
   .modal{position:fixed;inset:0;background:rgba(20,30,60,.45);display:flex;align-items:center;justify-content:center;z-index:900;padding:20px}
@@ -2280,7 +2280,7 @@ function openReportModal(){
   // 若点评框里有未保存的新内容，优先采用，避免重新生成报告时丢失
   const boxVal = (document.getElementById('revReviewBox').value || '').trim();
   if(boxVal) revReviewManual = boxVal;
-  const fullTxt = generateReport(true);
+  const fullTxt = generateReport(false); // 一键生成的报告只含 一~五，全面点评留给最终版手动合并
   document.getElementById('reportText').value = fullTxt;
   document.getElementById('revReviewBox').value = revReviewManual || '';
   if(revCurrent) revCurrent.report = fullTxt;
