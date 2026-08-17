@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta name="build" content="2026-08-17-stock-filter-search-v8">
+  <meta name="build" content="2026-08-17-fix-avgcost-sell-v9">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>股市操作复盘看板（云端版）</title>
@@ -840,6 +840,12 @@ function computeAnalysis(opts){
     if(r.flag==='买入'){
       cum[key].amt += amount + f.commission + f.transfer;
       cum[key].qty += (Number(r.qty)||0);
+    } else if(r.flag==='卖出'){
+      const sq = Number(r.qty)||0;
+      if(cum[key].qty > 0){
+        if(sq >= cum[key].qty){ cum[key].amt=0; cum[key].qty=0; } // 全部清仓，成本归零
+        else{ const curAvg=cum[key].amt/cum[key].qty; cum[key].amt -= curAvg*sq; cum[key].qty -= sq; }
+      }
     }
     const avgCost = cum[key].qty>0 ? cum[key].amt/cum[key].qty : 0;
     // 平均成本（修正）：人工可编辑。未填则沿用计算出的 avgCost；填了则以修正值为准，
